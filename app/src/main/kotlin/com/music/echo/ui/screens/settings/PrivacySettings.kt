@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -24,10 +23,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.music.echo.ui.screens.wrapped.WrappedHistoryStore
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
@@ -35,6 +36,7 @@ import echo.music.iad1tya.constants.DisableScreenshotKey
 import echo.music.iad1tya.constants.PauseListenHistoryKey
 import echo.music.iad1tya.constants.PauseSearchHistoryKey
 import echo.music.iad1tya.ui.component.DefaultDialog
+import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
@@ -51,6 +53,7 @@ fun PrivacySettings(
   val scrollState = androidx.compose.foundation.rememberScrollState()
 
   val database = LocalDatabase.current
+  val context = LocalContext.current
   val (pauseListenHistory, onPauseListenHistoryChange) =
     rememberPreference(key = PauseListenHistoryKey, defaultValue = false)
   val (pauseSearchHistory, onPauseSearchHistoryChange) =
@@ -80,6 +83,7 @@ fun PrivacySettings(
         TextButton(
           onClick = {
             showClearListenHistoryDialog = false
+            WrappedHistoryStore.clearAll(context)
             database.query { clearListenHistory() }
           },
         ) {
@@ -144,7 +148,7 @@ fun PrivacySettings(
             title = { Text(stringResource(R.string.pause_listen_history)) },
             description = { Text(stringResource(R.string.pause_listen_history_desc)) },
             trailingContent = {
-              Switch(
+              EchoSwitch(
                 checked = pauseListenHistory,
                 onCheckedChange = onPauseListenHistoryChange,
                 thumbContent = {
@@ -184,7 +188,7 @@ fun PrivacySettings(
             title = { Text(stringResource(R.string.pause_search_history)) },
             description = { Text(stringResource(R.string.pause_search_history_desc)) },
             trailingContent = {
-              Switch(
+              EchoSwitch(
                 checked = pauseSearchHistory,
                 onCheckedChange = onPauseSearchHistoryChange,
                 thumbContent = {
@@ -224,7 +228,7 @@ fun PrivacySettings(
             title = { Text(stringResource(R.string.disable_screenshot)) },
             description = { Text(stringResource(R.string.disable_screenshot_desc)) },
             trailingContent = {
-              Switch(
+              EchoSwitch(
                 checked = disableScreenshot,
                 onCheckedChange = onDisableScreenshotChange,
                 thumbContent = {

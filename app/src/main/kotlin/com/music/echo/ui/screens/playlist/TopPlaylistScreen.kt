@@ -1,8 +1,10 @@
 package echo.music.iad1tya.ui.screens.playlist
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,6 +74,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachReversed
 import androidx.compose.ui.util.fastSumBy
 import androidx.core.net.toUri
@@ -101,6 +104,9 @@ import echo.music.iad1tya.ui.component.SortHeader
 import echo.music.iad1tya.ui.menu.SelectionSongMenu
 import echo.music.iad1tya.ui.menu.SongMenu
 import echo.music.iad1tya.ui.menu.TopPlaylistMenu
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.utils.listItemShape
 import echo.music.iad1tya.utils.makeTimeString
@@ -506,15 +512,21 @@ private fun TopPlaylistHeader(
   menuState: echo.music.iad1tya.ui.component.MenuState,
   modifier: Modifier = Modifier
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val nothingTokens = MaterialTheme.nothing
   val playerConnection = LocalPlayerConnection.current ?: return
   val context = LocalContext.current
 
   Column(
-    modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface),
-    horizontalAlignment = Alignment.CenterHorizontally
+modifier =
+      modifier
+        .fillMaxWidth()
+        .background(if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.surface),
+    horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Spacer(Modifier.height(50.dp))
 
+    val coverShape = RoundedCornerShape(if (isNothing) 22.dp else 8.dp)
     Box(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
       contentAlignment = Alignment.Center
@@ -527,8 +539,11 @@ private fun TopPlaylistHeader(
               if (LocalConfiguration.current.screenWidthDp > 600) Modifier.size(300.dp)
               else Modifier.fillMaxWidth().aspectRatio(1f)
             )
-            .clip(RoundedCornerShape(8.dp)),
-        contentScale = ContentScale.Crop
+.clip(coverShape)
+            .then(
+              if (isNothing) Modifier.border(1.dp, nothingTokens.border, coverShape) else Modifier,
+            ),
+        contentScale = ContentScale.Crop,
       )
     }
 
@@ -542,15 +557,17 @@ private fun TopPlaylistHeader(
         Icon(
           painter = painterResource(R.drawable.queue_music),
           contentDescription = null,
-          modifier = Modifier.size(30.dp),
-          tint = MaterialTheme.colorScheme.onSurface
+modifier = Modifier.size(if (isNothing) 24.dp else 30.dp),
+          tint = if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.width(8.dp))
         Text(
-          text = name,
-          style = MaterialTheme.typography.headlineMedium,
+          text = if (isNothing) name.uppercase() else name,
+          style =
+            if (isNothing) NothingTextStyles.screenTitle.copy(fontSize = 24.sp)
+            else MaterialTheme.typography.headlineMedium,
           fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.onSurface,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis
         )
@@ -572,11 +589,15 @@ private fun TopPlaylistHeader(
               )
             )
           },
-          shape = ButtonDefaults.shape,
+          shape = if (isNothing) CircleShape else ButtonDefaults.shape,
+          border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
           colors =
             ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.surfaceVariant,
-              contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+containerColor =
+                if (isNothing) nothingTokens.surface2 else MaterialTheme.colorScheme.surfaceVariant,
+              contentColor =
+                if (isNothing) nothingTokens.textPrimary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
             ),
           contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
           modifier = Modifier.weight(1f)
@@ -592,8 +613,11 @@ private fun TopPlaylistHeader(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-              text = stringResource(R.string.shuffle),
-              style = MaterialTheme.typography.labelLarge,
+              text =
+                if (isNothing) stringResource(R.string.shuffle).uppercase()
+                else stringResource(R.string.shuffle),
+              style =
+                if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
               maxLines = 1,
               overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
@@ -609,11 +633,13 @@ private fun TopPlaylistHeader(
               )
             )
           },
-          shape = ButtonDefaults.shape,
+          shape = if (isNothing) CircleShape else ButtonDefaults.shape,
           colors =
             ButtonDefaults.buttonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary
+containerColor =
+                if (isNothing) nothingTokens.textPrimary else MaterialTheme.colorScheme.primary,
+              contentColor =
+                if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.onPrimary,
             ),
           contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
           modifier = Modifier.weight(1f)
@@ -626,10 +652,16 @@ private fun TopPlaylistHeader(
               painter = painterResource(R.drawable.play),
               contentDescription = null,
               modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onPrimary
+tint = if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.onPrimary,
             )
             Spacer(Modifier.width(8.dp))
-            Text(text = stringResource(R.string.play), style = MaterialTheme.typography.labelLarge)
+            Text(
+              text =
+                if (isNothing) stringResource(R.string.play).uppercase()
+                else stringResource(R.string.play),
+              style =
+                if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
+            )
           }
         }
 
@@ -674,15 +706,19 @@ private fun TopPlaylistHeader(
             }
           },
           shape = CircleShape,
-          color = MaterialTheme.colorScheme.surfaceVariant,
-          modifier = Modifier.size(48.dp)
+color =
+            if (isNothing) nothingTokens.surface1 else MaterialTheme.colorScheme.surfaceVariant,
+          border = if (isNothing) BorderStroke(1.dp, nothingTokens.border) else null,
+          modifier = Modifier.size(48.dp),
         ) {
           Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Icon(
               painter = painterResource(R.drawable.more_vert),
               contentDescription = null,
               modifier = Modifier.size(20.dp),
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
+tint =
+                if (isNothing) nothingTokens.textPrimary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
         }
@@ -690,17 +726,19 @@ private fun TopPlaylistHeader(
 
       Spacer(Modifier.height(16.dp))
 
-      Text(
-        text =
-          buildString {
+      val topStats = buildString {
             append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
             if (likeLength > 0) {
               append(" • ")
               append(makeTimeString(likeLength * 1000L))
             }
-          },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+}
+      Text(
+        text = if (isNothing) topStats.uppercase() else topStats,
+        style = if (isNothing) NothingTextStyles.monoIndex else MaterialTheme.typography.bodyMedium,
+        color =
+          if (isNothing) nothingTokens.textSecondary
+          else MaterialTheme.colorScheme.onSurfaceVariant,
       )
 
       Spacer(Modifier.height(16.dp))

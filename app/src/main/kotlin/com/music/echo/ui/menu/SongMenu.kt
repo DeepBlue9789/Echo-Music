@@ -230,35 +230,15 @@ fun SongMenu(
     }
 
   if (showEditDialog) {
-    TextFieldDialog(
-      icon = { Icon(painter = painterResource(R.drawable.edit), contentDescription = null) },
-      title = { Text(text = stringResource(R.string.edit_song)) },
-      textFields =
-        listOf(
-          stringResource(R.string.song_title) to titleField,
-          stringResource(R.string.artist_name) to artistField
-        ),
-      onTextFieldsChange = { index, newValue ->
-        if (index == 0) titleField = newValue else artistField = newValue
-      },
-      onDoneMultiple = { values ->
-        val newTitle = values[0]
-        val newArtist = values[1]
-
-        coroutineScope.launch {
-          database.query {
-            update(song.song.copy(title = newTitle))
-            val artist = song.artists.firstOrNull()
-            if (artist != null) {
-              update(artist.copy(name = newArtist))
-            }
-          }
-
+com.music.echo.songedit.SongEditorDialog(
+      song = song,
+      database = database,
+      onDismiss = { showEditDialog = false },
+      onSaved = {
           showEditDialog = false
           onDismiss()
-        }
       },
-      onDismiss = { showEditDialog = false }
+
     )
   }
 
@@ -422,8 +402,8 @@ fun SongMenu(
                 Icon(
                   painter = painterResource(R.drawable.share),
                   contentDescription = null,
-                  modifier = Modifier.size(22.dp),
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant
+modifier = Modifier.size(28.dp),
+                  tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
               },
               text = stringResource(R.string.share),

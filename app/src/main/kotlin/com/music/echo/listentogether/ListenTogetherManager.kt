@@ -2103,8 +2103,7 @@ class ListenTogetherManager @Inject constructor(
                             YouTubeQueue(
                                 endpoint = WatchEndpoint(videoId = track.id),
                                 preloadItem = queue.firstOrNull()?.toMediaMetadata()
-                            ),
-                            playWhenReady = false
+                            )
                         )
                         try {
                             connection.service.queueTitle = "Listen Together" 

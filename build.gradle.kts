@@ -1,5 +1,5 @@
 plugins {
-    id("com.diffplug.spotless") version "8.10.3"
+id("com.diffplug.spotless") version "8.12.0"
 
     alias(libs.plugins.hilt) apply (false)
     alias(libs.plugins.kotlin.ksp) apply (false)
@@ -63,7 +63,7 @@ allprojects {
 allprojects {
     configurations.all {
         resolutionStrategy {
-            force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.20")
+force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
         }
     }
 }

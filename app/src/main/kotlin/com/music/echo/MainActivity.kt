@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -134,6 +133,7 @@ import echo.music.iad1tya.constants.*
 import echo.music.iad1tya.constants.AiRecommendationsKey
 import echo.music.iad1tya.constants.AppBarHeight
 import echo.music.iad1tya.constants.AppLanguageKey
+import echo.music.iad1tya.constants.CollapseNavBarOnScrollKey
 import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.DefaultOpenTabKey
 import echo.music.iad1tya.constants.DisableScreenshotKey
@@ -205,18 +205,20 @@ import echo.music.iad1tya.ui.screens.settings.NavigationTab
 import echo.music.iad1tya.ui.screens.settings.RingtoneViewModel
 import echo.music.iad1tya.ui.theme.ColorSaver
 import echo.music.iad1tya.ui.theme.DefaultThemeColor
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.echomusicTheme
 import echo.music.iad1tya.ui.theme.extractThemeColor
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.appBarScrollBehavior
 import echo.music.iad1tya.ui.utils.resetHeightOffset
 import echo.music.iad1tya.utils.SyncUtils
 import echo.music.iad1tya.utils.dataStore
 import echo.music.iad1tya.ai.AiRecommendationHelper
-import echo.music.iad1tya.constants.AiRecommendationsKey
 import echo.music.iad1tya.constants.LastAiRecommendationUpdateDayKey
 import echo.music.iad1tya.constants.CreateFromTasteDailyKey
 import echo.music.iad1tya.constants.LastCreateFromTasteUpdateDayKey
-import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import echo.music.iad1tya.utils.get
@@ -236,8 +238,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.dionsegijn.konfetti.compose.KonfettiView
@@ -407,7 +407,7 @@ class MainActivity : ComponentActivity() {
     }
 
     if (java.io.File(filesDir, "clear_export_state").exists()) {
-      lifecycleScope.launch {
+      lifecycleScope.launch(Dispatchers.IO) {
         dataStore.edit { preferences ->
           preferences.remove(echo.music.iad1tya.constants.ExportingSongIdsKey)
           preferences.remove(echo.music.iad1tya.constants.ExportedSongIdsKey)
@@ -427,7 +427,6 @@ class MainActivity : ComponentActivity() {
           AiRecommendationHelper.generateRecommendations(this@MainActivity)
         }
       }
-
       dataStore.data
         .map {
           (try {
@@ -437,8 +436,9 @@ class MainActivity : ComponentActivity() {
           }) ?: false
         }
         .distinctUntilChanged()
-        .collectLatest {
-          if (it) {
+        .collectLatest { secure ->
+          withContext(Dispatchers.Main) {
+            if (secure) {
             window.setFlags(
               WindowManager.LayoutParams.FLAG_SECURE,
               WindowManager.LayoutParams.FLAG_SECURE,
@@ -447,6 +447,7 @@ class MainActivity : ComponentActivity() {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
           }
         }
+    }
     }
 
     lifecycleScope.launch {
@@ -742,9 +743,12 @@ class MainActivity : ComponentActivity() {
       }
     }
 
+    val isNothingTheme by rememberPreference(echo.music.iad1tya.constants.IsNothingThemeKey, defaultValue = false)
+
     echomusicTheme(
       darkTheme = useDarkTheme,
       pureBlack = pureBlack,
+      isNothingTheme = isNothingTheme,
       themeColor = themeColor,
     ) {
       val hapticHelper = rememberHapticHelper()
@@ -771,10 +775,17 @@ class MainActivity : ComponentActivity() {
           )
         }
       }
+      val nothingTokens = MaterialTheme.nothing
       BoxWithConstraints(
         modifier =
           Modifier.fillMaxSize()
-            .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+            .background(
+              when {
+                isNothingTheme -> nothingTokens.canvas
+                pureBlack -> Color.Black
+                else -> MaterialTheme.colorScheme.surface
+              },
+            )
             .pointerInput(hapticHelper) {
               if (hapticHelper.masterEnabled && hapticHelper.clickEnabled) {
                 awaitPointerEventScope {
@@ -921,6 +932,15 @@ class MainActivity : ComponentActivity() {
                   MiniPlayerHeight
               },
             expandedBound = maxHeight,
+collapsedBoundAnimationSpec =
+              if (!useFloatingNavBar && !showRail && shouldShowNavigationBar) {
+                androidx.compose.animation.core.spring(
+                  stiffness = 500f,
+                  dampingRatio = 0.9f,
+                )
+              } else {
+                NavigationBarAnimationSpec
+              },
           )
 
         var expandQueueRequested by remember { mutableStateOf(false) }
@@ -1159,7 +1179,12 @@ class MainActivity : ComponentActivity() {
         val showHistoryButton =
           remember(pauseListenHistory, eventCount) { !(pauseListenHistory && eventCount == 0) }
 
-        val baseBg = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+        val baseBg =
+          when {
+            isNothingTheme -> nothingTokens.canvas
+            pureBlack -> Color.Black
+            else -> MaterialTheme.colorScheme.surfaceContainer
+          }
 
         val (liquidGlassGlobalEnabled) =
           rememberPreference(LiquidGlassGlobalEnabledKey, defaultValue = false)
@@ -1189,6 +1214,7 @@ class MainActivity : ComponentActivity() {
 
         val glassEffectConfig =
           remember(
+            isNothingTheme,
             liquidGlassGlobalEnabled,
             useFloatingNavBar,
             liquidGlassVibrancy,
@@ -1204,6 +1230,14 @@ class MainActivity : ComponentActivity() {
             liquidGlassMiniPlayerEnabled,
             liquidGlassNavBarEnabled,
         ) {
+            if (isNothingTheme) {
+              GlassEffectConfig(
+                globalEnabled = false,
+                playerEnabled = false,
+                miniPlayerEnabled = false,
+                navBarEnabled = false,
+              )
+            } else {
             GlassEffectConfig(
                 globalEnabled = liquidGlassGlobalEnabled,
                 vibrancy = liquidGlassVibrancy,
@@ -1224,6 +1258,7 @@ class MainActivity : ComponentActivity() {
                 navBarEnabled = liquidGlassNavBarEnabled,
             )
         }
+          }
         
         val appBackdrop = rememberLayerBackdrop {
             drawRect(baseBg)
@@ -1259,7 +1294,11 @@ class MainActivity : ComponentActivity() {
           LocalRingtoneViewModel provides ringtoneViewModel,
           LocalDatabase provides database,
           LocalContentColor provides
-            if (pureBlack) Color.White else contentColorFor(MaterialTheme.colorScheme.surface),
+            when {
+              isNothingTheme -> nothingTokens.textPrimary
+              pureBlack -> Color.White
+              else -> contentColorFor(MaterialTheme.colorScheme.surface)
+            },
           LocalPlayerConnection provides playerConnection,
           LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
           LocalDownloadUtil provides downloadUtil,
@@ -1279,6 +1318,22 @@ class MainActivity : ComponentActivity() {
                 Row {
                   TopAppBar(
                     title = {
+                      if (isNothingTheme) {
+                        Row(
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement =
+                            androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                        ) {
+                          Box(
+                            modifier = Modifier.size(7.dp).clip(CircleShape).background(NothingRed),
+                          )
+                          Text(
+                            text = currentTitle.uppercase(),
+                            style = NothingTextStyles.screenTitle,
+                            color = nothingTokens.textPrimary,
+                          )
+                        }
+                      } else {
                       Text(
                         text = currentTitle,
                         style =
@@ -1287,6 +1342,7 @@ class MainActivity : ComponentActivity() {
                             fontSize = 24.sp
                           ),
                       )
+                      }
                     },
                     actions = {
                       if (showHistoryButton) {
@@ -1334,8 +1390,12 @@ class MainActivity : ComponentActivity() {
                     scrollBehavior = topAppBarScrollBehavior,
                     colors =
                       TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor =
+                          if (isNothingTheme) nothingTokens.canvas
+                          else MaterialTheme.colorScheme.surface,
+                        scrolledContainerColor =
+                          if (isNothingTheme) nothingTokens.canvas
+                          else MaterialTheme.colorScheme.surfaceContainer,
                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                         actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1457,7 +1517,20 @@ class MainActivity : ComponentActivity() {
                       modifier =
                         Modifier.align(Alignment.BottomCenter)
                           .height(navSlideDistance)
-                          .offset(y = navOffsetY),
+                          .graphicsLayer {
+                            val slidePx = navSlideDistance.toPx()
+                            val navBarHeightPx = navigationBarHeight.toPx()
+                            translationY =
+                              if (navBarHeightPx == 0f) {
+                                slidePx
+                              } else {
+                                val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                val slideOffset = slidePx * progress
+                                val hideOffset =
+                                  slidePx * (1f - navBarHeightPx / NavigationBarHeight.toPx())
+                                slideOffset + hideOffset
+                              }
+                          },
                     ) {
                       FloatingNavigationToolbar(
                         items = navigationItems,
@@ -1695,7 +1768,23 @@ class MainActivity : ComponentActivity() {
                       } + fadeOut(tween(400, easing = EmphasizedEasing))
                   },
                   modifier =
-                    Modifier.layerBackdrop(appBackdrop)
+                    Modifier.then(
+                        if (
+                          glassEffectConfig.isEnabledFor(
+                            echo.music.iad1tya.ui.component.GlassComponent.NAV_BAR,
+                          ) ||
+                            glassEffectConfig.isEnabledFor(
+                              echo.music.iad1tya.ui.component.GlassComponent.MINI_PLAYER,
+                            ) ||
+                            glassEffectConfig.isEnabledFor(
+                              echo.music.iad1tya.ui.component.GlassComponent.PLAYER,
+                            )
+                        ) {
+                          Modifier.layerBackdrop(appBackdrop)
+                        } else {
+                          Modifier
+                        },
+                      )
                       .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                 ) {
                   navigationBuilder(

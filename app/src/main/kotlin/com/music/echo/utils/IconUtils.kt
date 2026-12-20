@@ -17,7 +17,10 @@ enum class AppIconType(val value: Int) {
   SABRINA_CARPENTER(14),
   SABRINA_CARPENTER_2(15),
   CRAFT(16),
-  SADIE(17)
+SADIE(17),
+  NEON_GLASS(18),
+  MILLIE_BOBBY_BROWN(19),
+  GTA_6(20),
 }
 
 object IconUtils {
@@ -37,6 +40,9 @@ object IconUtils {
     val sabrina2 = ComponentName(context, "echo.music.iad1tya.MainActivitySabrina2")
     val craft = ComponentName(context, "echo.music.iad1tya.MainActivityCraft")
     val sadie = ComponentName(context, "echo.music.iad1tya.MainActivitySadie")
+val neonGlass = ComponentName(context, "echo.music.iad1tya.MainActivityNeonGlass")
+    val millie = ComponentName(context, "echo.music.iad1tya.MainActivityMillie")
+    val gta6 = ComponentName(context, "echo.music.iad1tya.MainActivityGta6")
 
     pm.setComponentEnabledSetting(
       dynamic,
@@ -116,6 +122,12 @@ object IconUtils {
       if (iconType == AppIconType.SADIE) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
       else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
       PackageManager.DONT_KILL_APP
+    )
+    pm.setComponentEnabledSetting(
+      gta6,
+      if (iconType == AppIconType.GTA_6) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+      else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+      PackageManager.DONT_KILL_APP,
     )
   }
 }

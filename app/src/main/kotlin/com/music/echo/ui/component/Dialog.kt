@@ -1,5 +1,6 @@
 package echo.music.iad1tya.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import kotlinx.coroutines.delay
 
 @Composable
@@ -60,20 +63,25 @@ fun DefaultDialog(
   horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
   content: @Composable ColumnScope.() -> Unit,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   Dialog(
     onDismissRequest = onDismiss,
-    properties = DialogProperties(usePlatformDefaultWidth = false)
+    properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
       modifier = Modifier.padding(24.dp),
-      shape = AlertDialogDefaults.shape,
-      color = AlertDialogDefaults.containerColor,
-      tonalElevation = AlertDialogDefaults.TonalElevation
+      shape = if (isNothing) RoundedCornerShape(24.dp) else AlertDialogDefaults.shape,
+      color = if (isNothing) tokens.surface1 else AlertDialogDefaults.containerColor,
+      border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+      tonalElevation = if (isNothing) 0.dp else AlertDialogDefaults.TonalElevation,
+      shadowElevation = 0.dp,
     ) {
       Column(horizontalAlignment = horizontalAlignment, modifier = modifier.padding(24.dp)) {
         if (icon != null) {
           CompositionLocalProvider(
-            LocalContentColor provides AlertDialogDefaults.iconContentColor
+            LocalContentColor provides
+              if (isNothing) tokens.textPrimary else AlertDialogDefaults.iconContentColor,
           ) {
             Box(Modifier.align(Alignment.CenterHorizontally)) { icon() }
           }
@@ -82,11 +90,15 @@ fun DefaultDialog(
         }
         if (title != null) {
           CompositionLocalProvider(
-            LocalContentColor provides AlertDialogDefaults.titleContentColor
+            LocalContentColor provides
+              if (isNothing) tokens.textPrimary else AlertDialogDefaults.titleContentColor,
           ) {
-            ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
+            ProvideTextStyle(
+              if (isNothing) MaterialTheme.typography.headlineSmall
+              else MaterialTheme.typography.headlineSmall,
+            ) {
               Box(
-                Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally)
+                Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally),
               ) {
                 title()
               }
@@ -102,7 +114,10 @@ fun DefaultDialog(
           Spacer(Modifier.height(24.dp))
 
           FlowRow(modifier = Modifier.align(Alignment.End)) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+            CompositionLocalProvider(
+              LocalContentColor provides
+                if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.primary,
+            ) {
               ProvideTextStyle(value = MaterialTheme.typography.labelLarge) { buttons() }
             }
           }
@@ -121,7 +136,7 @@ fun ActionPromptDialog(
   onConfirm: () -> Unit,
   onReset: (() -> Unit)? = null,
   onCancel: (() -> Unit)? = null,
-  content: @Composable ColumnScope.() -> Unit = {}
+  content: @Composable ColumnScope.() -> Unit = {},
 ) {
   DefaultDialog(
     onDismiss = onDismiss,
@@ -154,7 +169,7 @@ fun ActionPromptDialog(
       }
 
       Button(onClick = { onConfirm() }) { Text(stringResource(android.R.string.ok)) }
-    }
+    },
   ) {
     content()
   }
@@ -168,15 +183,19 @@ fun ListDialog(
   title: (@Composable () -> Unit)? = null,
   content: LazyListScope.() -> Unit,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
       modifier = Modifier.padding(24.dp),
-      shape = AlertDialogDefaults.shape,
-      color = color,
-      tonalElevation = AlertDialogDefaults.TonalElevation,
+      shape = if (isNothing) RoundedCornerShape(24.dp) else AlertDialogDefaults.shape,
+      color = if (isNothing) tokens.surface1 else color,
+      border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+      tonalElevation = if (isNothing) 0.dp else AlertDialogDefaults.TonalElevation,
+      shadowElevation = 0.dp,
     ) {
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -186,14 +205,14 @@ fun ListDialog(
           Box(
             modifier =
               Modifier.fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp)
+                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp),
           ) {
             title()
           }
         }
         LazyColumn(
           contentPadding = PaddingValues(top = if (title != null) 0.dp else 24.dp, bottom = 24.dp),
-          content = content
+          content = content,
         )
       }
     }
@@ -204,18 +223,18 @@ fun ListDialog(
 fun InfoLabel(text: String) =
   Row(
     verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.padding(horizontal = 8.dp)
+    modifier = Modifier.padding(horizontal = 8.dp),
   ) {
     Icon(
       painter = painterResource(id = R.drawable.info),
       contentDescription = null,
       tint = MaterialTheme.colorScheme.secondary,
-      modifier = Modifier.padding(4.dp)
+      modifier = Modifier.padding(4.dp),
     )
     Text(
       text = text,
       style = MaterialTheme.typography.bodySmall,
-      modifier = Modifier.padding(horizontal = 4.dp)
+      modifier = Modifier.padding(horizontal = 4.dp),
     )
   }
 
@@ -263,7 +282,7 @@ fun TextFieldDialog(
           onClick = {
             if (autoDismiss) onDismiss()
             onReset()
-          }
+          },
         ) {
           Text(text = resetText ?: stringResource(R.string.clear))
         }
@@ -284,11 +303,11 @@ fun TextFieldDialog(
           } else {
             onDone(legacyFieldState.value.text)
           }
-        }
+        },
       ) {
         Text(text = stringResource(android.R.string.ok))
       }
-    }
+    },
   ) {
     Column(modifier = Modifier.weight(weight = 1f, fill = false)) {
       if (textFields != null) {
@@ -304,7 +323,7 @@ fun TextFieldDialog(
             keyboardOptions =
               KeyboardOptions(
                 imeAction = if (singleLine) ImeAction.Done else ImeAction.None,
-                keyboardType = keyboardType
+                keyboardType = keyboardType,
               ),
             keyboardActions =
               KeyboardActions(
@@ -313,12 +332,12 @@ fun TextFieldDialog(
                     onDoneMultiple(textFields.map { it.second.text })
                     if (autoDismiss) onDismiss()
                   }
-                }
+                },
               ),
             modifier =
               Modifier.fillMaxWidth()
                 .padding(bottom = if (index < textFields.size - 1) 12.dp else 0.dp)
-                .then(if (index == 0) Modifier.focusRequester(focusRequester) else Modifier)
+                .then(if (index == 0) Modifier.focusRequester(focusRequester) else Modifier),
           )
         }
       } else {
@@ -333,16 +352,16 @@ fun TextFieldDialog(
           keyboardOptions =
             KeyboardOptions(
               imeAction = if (singleLine) ImeAction.Done else ImeAction.None,
-              keyboardType = keyboardType
+              keyboardType = keyboardType,
             ),
           keyboardActions =
             KeyboardActions(
               onDone = {
                 onDone(legacyFieldState.value.text)
                 if (autoDismiss) onDismiss()
-              }
+              },
             ),
-          modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+          modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
         )
       }
 

@@ -1,6 +1,7 @@
 package echo.music.iad1tya.ui.component
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -31,6 +32,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.scrollToOnHighlight
 
 @Composable
@@ -40,8 +43,22 @@ fun Material3SettingsGroup(
   scrollState: ScrollState? = null,
   items: List<Material3SettingsItem>
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   Column(modifier = Modifier.fillMaxWidth()) {
     title?.let {
+      if (isNothing) {
+        NothingSectionHeader(
+          title = it,
+          modifier =
+            Modifier.padding(
+              bottom = if (compact) 6.dp else 10.dp,
+              top = if (compact) 4.dp else 8.dp,
+              start = 4.dp,
+              end = 4.dp,
+            ),
+        )
+      } else {
       Text(
         text = it.uppercase(),
         style =
@@ -57,7 +74,29 @@ fun Material3SettingsGroup(
           )
       )
     }
+    }
 
+    if (isNothing) {
+      Card(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        shape = RoundedCornerShape(tokens.cardRadius),
+        colors = CardDefaults.cardColors(containerColor = tokens.surface1),
+        border = BorderStroke(tokens.borderWidth, tokens.border),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          items.forEachIndexed { index, item ->
+            Material3SettingsItemRow(item = item, compact = compact, scrollState = scrollState)
+            if (index < items.lastIndex) {
+              NothingDottedDivider(
+                color = tokens.border,
+                modifier = Modifier.padding(horizontal = if (compact) 14.dp else 20.dp),
+              )
+            }
+          }
+        }
+      }
+    } else {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
       items.forEachIndexed { index, item ->
         val shape =
@@ -95,6 +134,7 @@ fun Material3SettingsGroup(
         }
       }
     }
+  }
   }
 }
 

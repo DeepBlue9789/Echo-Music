@@ -72,12 +72,18 @@ Do NOT strictly force Material 3 components if they break the app's custom aesth
 *   **Top App Bars:** We often use custom implementations or standard `TopAppBar` rather than `LargeTopAppBar`. Headers are sometimes manually placed over scrolling content with custom fade-in animations rather than using standard M3 `Scaffold` scroll behaviors.
 *   **Bottom Navigation Bar:** Custom floating tab bars (`ui/component/floatingtabbar/`) are preferred over the standard M3 `NavigationBar`.
 
+### Settings Live Previews
+*   **Show, don't describe:** Settings that change how the player or the Liquid Glass surfaces look get a small live preview card at the top of their page (`PlayerLivePreviewCard`, `GlassLivePreviewCard`) that redraws as values change, including slider drafts while dragging.
+*   **Tap to setting:** Each preview part is tappable; it gets a primary ring and the matching row is highlighted and scrolled into view below the preview. Parts carry an accessible name and a "Go to …" click label.
+*   **Pinning:** The preview stays pinned on top of the list on normal phones and scrolls with the list on short windows (landscape, split screen).
+
 ---
 
 ## 4. Typography & Iconography
 
 *   **Typography:** Always use `MaterialTheme.typography` but respect the app's established font weights and sizes. Echo Music leans towards bold, expressive headers and softer, highly legible body text.
 *   **Iconography:** We use a mix of Material Symbols/Icons Extended (`androidx.compose.material.material-icons-extended`) and custom SVG drawables. Check `scripts/compose_svg_drawable.py` and existing drawables before importing new vector assets to avoid duplication.
+*   **Action icons:** Song action icons in the bottom-sheet action grids use 28dp (`Modifier.size(28.dp)`) so Share, Start radio and Add line up.
 
 ---
 
@@ -103,3 +109,25 @@ Vertical swipe discovery, laid out like a Resso-style "For You" page (interactio
 ## Ambient Mode Canvas
 
 Ambient Mode may layer muted Canvas video artwork inside the existing album-art square. Keep the original square size, rounded clipping, and interaction surface unchanged; Canvas is a non-interactive visual layer above the normal album art and follows playback state. The existing glow background remains separate underneath the screen.
+
+## Echo Wrapped Story
+
+Full-screen tap/swipe vertical story (`WrappedScreen`) with indigo-cyan brand anchor and adaptive per-slide `AuroraBackground` gradients tinted by `Palette` artwork extraction. Top 18-segment progress bar supports left/right tap navigation, hold-to-pause, horizontal swipe, swipe-down to dismiss, reduced motion (`ANIMATOR_DURATION_SCALE == 0f`), interactive cards (`AlbumCrate3D`, `BookCover3D`, `ArtistTradingCardView`, Genre tap-to-sample, Listening Age guess-before-reveal, and in-story `ListeningReceiptSheet`), plus 9:16 individual slide and summary poster export.
+
+
+### Automatic download limit
+
+The Player Settings group places **Automatic download limit** directly beneath **Auto download on like** as a plain grouped-list row. Tapping it opens the existing `EnumDialog` pattern with 10, 25, 50, 100, and Unlimited choices. Keep the row typography and spacing consistent with neighbouring settings items; do not introduce a slider or a new card.
+
+---
+
+## Nothing OS Theme (Nothing Design Language)
+
+When enabled via **Settings → Appearance → Theme** (`Nothing` OLED Dark or `Nothing Light`), Echo Music switches to a stark monochrome hardware-inspired theme layer driven by `MaterialTheme.isNothingTheme` and `MaterialTheme.nothing` (`NothingTokens.kt`):
+
+* **Color Hierarchy:**
+  * Dark mode primary: `#000000` canvas, `#111111` surface-1 bento cards, `#1C1C1E` surface-2 elevated pills/controls, `#2A2A2D` `1.dp` hairline borders, `#FFFFFF` primary ink, `#8E8E93` secondary metadata, `#48484A` muted/disabled.
+  * Light mode option: `#F4F4F4` matte off-white canvas, `#FFFFFF` surface-1, `#E8E8EA` surface-2, `#D4D4D8` `1.dp` hairline borders, `#000000` primary ink.
+  * Signature accent (`NothingRed` `#D71921`): used strictly for active navigation dot indicators, play/pause ring highlights, seekbar progress tips, switches, live dot badges, active queue indicators, and liked-heart accents. Album art remains the sole rich color element; Liquid Glass, full-screen rainbow blur, and dynamic album color extraction are disabled.
+* **Typography (`NothingFonts` / `NothingTextStyles`):** `DotGothic16` uppercase (`0.06em`–`0.1em` tracking) for display titles and section headers, `Inter` for track titles and body text, and `JetBrains Mono` with `tnum` tabular figures for durations, codec badges, and zero-padded track indices (`01`, `02`, `03`).
+* **Geometry & Components (`NothingComponents.kt`):** Full pills (`CircleShape`), circular transport buttons, `20–24.dp` flat bordered cards with `0.dp` shadow/elevation, `NothingDottedDivider` (`· · · · ·`), `NothingDottedSeekbar` (solid elapsed line, Nothing Red thumb, dotted remaining track for seekbar and volume controls), `NothingDotEqualizer`, `NothingArtworkFrame` (crop marks + `1.dp` border), `NothingSwitch` / `EchoSwitch`, floating pill nav bars, and `NothingCircularProgressArtwork` circular mini-player progress ring with red progress dot.

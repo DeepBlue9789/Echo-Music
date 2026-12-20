@@ -16,7 +16,13 @@ plugins {
     alias(libs.plugins.protobufPlugin)
 }
 
-val hasGoogleServicesConfig = file("google-services.json").exists()
+// vivo OriginOS Atomic Island only shows apps whose package name is on a list hardcoded in
+// com.vivo.musicwidgetmix. Build with -PvivoIslandPackage=<listed package> (for example
+// com.spotify.music, tested on OriginOS 7 / India) to install Echo under that package.
+val vivoIslandPackage = project.findProperty("vivoIslandPackage")?.toString()?.takeIf { it.isNotBlank() }
+
+// google-services.json only matches the default package, so skip Firebase for vivo builds.
+val hasGoogleServicesConfig = file("google-services.json").exists() && vivoIslandPackage == null
 
 if (hasGoogleServicesConfig) {
     apply(plugin = "com.google.gms.google-services")
@@ -30,10 +36,10 @@ android {
 
 
     defaultConfig {
-        applicationId = "echo.music.iad1tya"
+    applicationId = vivoIslandPackage ?: "echo.music.iad1tya"
         minSdk = 26
         targetSdk = 36
-        val envVersionName = System.getenv("APP_VERSION_NAME") ?: project.findProperty("versionName")?.toString() ?: "1.4.4"
+        val envVersionName = System.getenv("APP_VERSION_NAME") ?: project.findProperty("versionName")?.toString() ?: "1.4.12"
         val defaultOrParsedCode = run {
             val clean = envVersionName.removePrefix("v").trim()
             val base = clean.split("-").first()
@@ -42,7 +48,7 @@ android {
             if (parts.size >= 3 && d != null) {
                 parts[0] * 1000000 + parts[1] * 10000 + parts[2] * 100 + d
             } else null
-        } ?: 165
+        } ?: 173
         val envVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull()
             ?: project.findProperty("versionCode")?.toString()?.toIntOrNull()
             ?: defaultOrParsedCode
@@ -187,7 +193,8 @@ android {
             buildConfigField("String", "ARCHITECTURE", "\"release\"")
         }
         debug {
-            applicationIdSuffix = ".debug"
+      // The island matches the exact package name, so no suffix for vivo builds.
+      applicationIdSuffix = if (vivoIslandPackage == null) ".debug" else null
             isDebuggable = true
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("String", "ARCHITECTURE", "\"debug\"")
@@ -281,7 +288,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 dependencies {
-  implementation("nl.dionsegijn:konfetti-compose:2.0.4")
+  implementation("nl.dionsegijn:konfetti-compose:2.2.0")
 
     implementation(project(":core"))
     implementation(project(":playback"))
@@ -294,7 +301,7 @@ dependencies {
     "gmsImplementation"(libs.play.services.location)
 
     // Firebase - GMS flavor only (excluded from F-Droid / FOSS builds)
-  "gmsImplementation"(platform("com.google.firebase:firebase-bom:34.19.0"))
+  "gmsImplementation"(platform("com.google.firebase:firebase-bom:35.2.0"))
     "gmsImplementation"("com.google.firebase:firebase-analytics")
     "gmsImplementation"("com.google.firebase:firebase-crashlytics")
 
@@ -330,6 +337,7 @@ dependencies {
     implementation(libs.materialKolor)
 
     implementation(libs.appcompat)
+  implementation(libs.webkit)
 
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
@@ -360,8 +368,10 @@ dependencies {
 
     implementation(libs.hilt)
     ksp(libs.hilt.compiler)
-  ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.20")
+ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.20")
   annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.20")
+ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
+annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
 
     implementation(project(":innertube"))
   implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.7.0")
@@ -380,6 +390,8 @@ dependencies {
     implementation(project(":paxsenixlyrics"))
     implementation(project(":unison"))
     implementation(project(":jiosaavn"))
+    implementation("io.github.dokar3:quickjs-kt-android:1.0.14")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
 
 
     implementation(libs.ktor.client.core)

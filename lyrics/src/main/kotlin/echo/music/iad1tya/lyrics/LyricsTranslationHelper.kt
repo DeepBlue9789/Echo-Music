@@ -3,6 +3,7 @@ package echo.music.iad1tya.lyrics
 import android.content.Context
 import com.music.echo.lyrics.R
 import echo.music.iad1tya.api.DeepLService
+import echo.music.iad1tya.api.KiloPreset
 import echo.music.iad1tya.api.MistralService
 import echo.music.iad1tya.api.OpenRouterService
 import echo.music.iad1tya.api.OpenRouterStreamingService
@@ -255,14 +256,20 @@ object LyricsTranslationHelper {
       scope.launch(Dispatchers.IO) {
         try {
 
+          val isKilo = provider == KiloPreset.NAME
           val effectiveApiKey = if (provider == "DeepL") deeplApiKey else apiKey
-          if (effectiveApiKey.isBlank()) {
+          if (!isKilo && effectiveApiKey.isBlank()) {
             setErrorStatus(
               scope,
               context.getString(com.music.echo.lyrics.R.string.ai_error_api_key_required)
             )
             return@launch
           }
+          val resolvedApiKey = if (isKilo) "" else apiKey
+          val resolvedBaseUrl =
+            if (isKilo) baseUrl.ifBlank { KiloPreset.CHAT_COMPLETIONS_URL } else baseUrl
+          val resolvedModel =
+            if (isKilo) model.ifBlank { KiloPreset.DEFAULT_MODEL } else model
 
           if (lyrics.isEmpty()) {
             setErrorStatus(
@@ -387,9 +394,9 @@ object LyricsTranslationHelper {
                 OpenRouterStreamingService.streamTranslation(
                     text = fullText,
                     targetLanguage = fullLanguageName,
-                    apiKey = apiKey,
-                    baseUrl = baseUrl,
-                    model = model,
+                    apiKey = resolvedApiKey,
+                    baseUrl = resolvedBaseUrl,
+                    model = resolvedModel,
                     mode = mode,
                   )
                   .collect { chunk ->
@@ -438,9 +445,9 @@ object LyricsTranslationHelper {
                 OpenRouterService.translate(
                   text = fullText,
                   targetLanguage = fullLanguageName,
-                  apiKey = apiKey,
-                  baseUrl = baseUrl,
-                  model = model,
+                  apiKey = resolvedApiKey,
+                  baseUrl = resolvedBaseUrl,
+                  model = resolvedModel,
                   mode = mode,
                   onLog = { logMsg ->
                     val currentStatus = _status.value

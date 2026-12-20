@@ -716,6 +716,22 @@ To ensure the fork remains perpetually up to date with official Echo Music relea
 - Verified `:app:compileUniversalFossDebugKotlin` passes — `BUILD SUCCESSFUL in 3m 9s`.
 - Verified `:app:assembleUniversalFossDebug` full APK build passes — `BUILD SUCCESSFUL in 4m 22s`.
 
+---
+
+## 12. Upstream `v1.4.10` Manual Sync & GitHub Actions Outage Diagnosis (2026-12-05)
+
+### A. Why Auto-Update Stopped Posting
+- Upstream `EchoMusicApp/Echo-Music` published `v1.4.7`, `v1.4.8`, `v1.4.9`, and `v1.4.10` (latest on `2026-11-27T21:15:13Z`), while the fork remained on `v1.4.6` (`2026-11-09T04:07:04Z`).
+- All scheduled workflows on `DeepBlue9789/Echo-Music` (`Sync Upstream Release`, `Stale Issues`) stopped running after `2026-11-11T23:54:14Z`.
+- Dispatching `sync-upstream.yml` via `gh workflow run` fails with `HTTP 422: Actions has been disabled for this repository` even though `GET /repos/DeepBlue9789/Echo-Music/actions/permissions` returns `{"enabled":true,"allowed_actions":"all"}`. This indicates GitHub disabled Actions for the repository/account at the platform level (billing/account status or GitHub Support intervention required to re-enable).
+
+### B. Manual Sync & Release Resolution (`v1.4.10`)
+- Merged upstream `v1.4.10` into `main` (`8f0d9faf`), resolved 22 conflicts via `.github/scripts/resolve_upstream_merge.py`, and preserved `.github/workflows/` byte-for-byte identical to fork `HEAD`.
+- Built signed `assembleUniversalGmsRelease` locally (`APP_VERSION_NAME=1.4.10`, `APP_VERSION_CODE=1041000`) using permanent keystore `app/keystore/release.keystore` (`echorelease`).
+- Generated `release-apks/changelog.json` and `release_body.md` via `.github/scripts/generate_release_notes.py`.
+- Reconciled `origin/main` (`3d0b1217`, which had `v1.4.5` and `v1.4.6` CI merges) with `main` (`d61c7c6f`), pushed `main` and tag `v1.4.10`, and published GitHub Release `v1.4.10` with `app-universal-gms-release.apk`, `EchoMusic-v1.4.10-universal.apk`, and `changelog.json`.
+
+
 
 
 

@@ -27,7 +27,12 @@ import com.music.echo.extensions.AddonEndpoint
 import com.music.echo.extensions.ExtensionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import echo.music.iad1tya.R
+import echo.music.iad1tya.constants.JioSaavnSourceEnabledKey
+import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
 import echo.music.iad1tya.constants.PreferExtensionAudioKey
+import echo.music.iad1tya.constants.PreferredAudioAddonIdKey
+import echo.music.iad1tya.data.sources.extra.ExtraAudioSources
+import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.utils.backToMain
@@ -94,6 +99,18 @@ fun ExtensionSettingsScreen(
     var showDialog by remember { mutableStateOf(false) }
     val (preferExtensionAudio, onPreferExtensionAudioChange) =
         rememberPreference(key = PreferExtensionAudioKey, defaultValue = true)
+val (preferredAddonId, onPreferredAddonIdChange) =
+    rememberPreference(key = PreferredAudioAddonIdKey, defaultValue = "")
+  val (jioSaavnEnabled, onJioSaavnEnabledChange) =
+    rememberPreference(key = JioSaavnSourceEnabledKey, defaultValue = false)
+  val (monochromeEnabled, onMonochromeEnabledChange) =
+    rememberPreference(key = MonochromeSourceEnabledKey, defaultValue = false)
+  val extraScope = rememberCoroutineScope()
+  var extraSourceStatus by remember {
+    mutableStateOf("Tap to test JioSaavn & Monochrome reachability")
+  }
+  var preferredAddonMenuExpanded by remember { mutableStateOf(false) }
+  val selectedAddon = addons.firstOrNull { it.id == preferredAddonId && it.enabled }
     val scrollState = rememberScrollState()
 
     Column(
@@ -113,7 +130,7 @@ fun ExtensionSettingsScreen(
                     description = { Text("Always search extensions first before YouTube Music (Lossless/High Quality)") },
                     icon = painterResource(R.drawable.ic_apple_lossless),
                     trailingContent = {
-                        Switch(
+              EchoSwitch(
                             checked = preferExtensionAudio,
                             onCheckedChange = onPreferExtensionAudioChange,
                             modifier = Modifier.scale(0.8f)
@@ -126,6 +143,109 @@ fun ExtensionSettingsScreen(
 
         Spacer(Modifier.height(16.dp))
 
+Material3SettingsGroup(
+      title = "Built-in Extra Audio Sources",
+      items =
+        listOf(
+          Material3SettingsItem(
+            title = { Text("JioSaavn (AAC 320 kbps)") },
+            description = {
+              Text("Fallback stream source for Indian & international tracks, no account needed")
+            },
+            icon = painterResource(R.drawable.music_note),
+            trailingContent = {
+              EchoSwitch(
+                checked = jioSaavnEnabled,
+                onCheckedChange = onJioSaavnEnabledChange,
+                modifier = Modifier.scale(0.8f),
+              )
+            },
+            onClick = { onJioSaavnEnabledChange(!jioSaavnEnabled) },
+          ),
+          Material3SettingsItem(
+            title = { Text("Monochrome (Lossless FLAC)") },
+            description = { Text("Lossless FLAC fallback via Monochrome track servers") },
+            icon = painterResource(R.drawable.graphic_eq),
+            trailingContent = {
+              EchoSwitch(
+                checked = monochromeEnabled,
+                onCheckedChange = onMonochromeEnabledChange,
+                modifier = Modifier.scale(0.8f),
+              )
+            },
+            onClick = { onMonochromeEnabledChange(!monochromeEnabled) },
+          ),
+          Material3SettingsItem(
+            title = { Text("Test Extra Sources") },
+            description = { Text(extraSourceStatus) },
+            icon = painterResource(R.drawable.sync),
+            onClick = {
+              extraSourceStatus = "Testing JioSaavn & Monochrome..."
+              extraScope.launch {
+                val saavn = ExtraAudioSources.testJioSaavn()
+                val mono = ExtraAudioSources.testMonochrome()
+                val saavnMsg = saavn.getOrElse { "JioSaavn: ${it.message ?: "offline"}" }
+                val monoMsg = mono.getOrElse { "Monochrome: ${it.message ?: "offline"}" }
+                extraSourceStatus = "$saavnMsg\n$monoMsg"
+              }
+            },
+          ),
+        ),
+    )
+
+    Spacer(Modifier.height(16.dp))
+
+    if (addons.any { it.enabled }) {
+      Material3SettingsGroup(
+        title = "Audio Source",
+        items =
+          listOf(
+            Material3SettingsItem(
+              title = { Text("Preferred Extension") },
+              description = {
+                Text(
+                  selectedAddon?.name ?: "Automatic — use the first available extension",
+                  maxLines = 1,
+                  overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+              },
+              icon = painterResource(R.drawable.extension),
+              trailingContent = {
+                Box {
+                  TextButton(onClick = { preferredAddonMenuExpanded = true }) {
+                    Text(selectedAddon?.name ?: "Automatic")
+                  }
+                  DropdownMenu(
+                    expanded = preferredAddonMenuExpanded,
+                    onDismissRequest = { preferredAddonMenuExpanded = false },
+                  ) {
+                    DropdownMenuItem(
+                      text = { Text("Automatic") },
+                      onClick = {
+                        onPreferredAddonIdChange("")
+                        preferredAddonMenuExpanded = false
+                      },
+                    )
+                    addons
+                      .filter { it.enabled }
+                      .forEach { addon ->
+                        DropdownMenuItem(
+                          text = { Text(addon.name) },
+                          onClick = {
+                            onPreferredAddonIdChange(addon.id)
+                            preferredAddonMenuExpanded = false
+                          },
+                        )
+                      }
+                  }
+                }
+              },
+              onClick = { preferredAddonMenuExpanded = true },
+            ),
+          ),
+      )
+      Spacer(Modifier.height(16.dp))
+    }
         if (addons.isNotEmpty()) {
             Material3SettingsGroup(
                 title = "Installed Addons",
@@ -169,7 +289,7 @@ fun ExtensionSettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Switch(
+                  EchoSwitch(
                                     checked = addon.enabled,
                                     onCheckedChange = { viewModel.toggleAddon(addon.id, it) },
                                     modifier = Modifier.scale(0.8f)

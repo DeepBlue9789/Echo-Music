@@ -16,7 +16,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
+import echo.music.iad1tya.api.AimlApiPreset
 import echo.music.iad1tya.api.DeepLService
+import echo.music.iad1tya.api.KiloPreset
 import echo.music.iad1tya.api.OpenRouterService
 import kotlinx.coroutines.launch
 import echo.music.iad1tya.constants.AiProviderKey
@@ -50,6 +51,7 @@ import echo.music.iad1tya.constants.OpenRouterModelKey
 import echo.music.iad1tya.constants.TranslateLanguageKey
 import echo.music.iad1tya.constants.TranslateModeKey
 import echo.music.iad1tya.lyrics.LyricsTranslationHelper
+import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.EnumDialog
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
@@ -89,9 +91,11 @@ fun AiSettings(
 
   val aiProviders =
     mapOf(
+      KiloPreset.NAME to KiloPreset.CHAT_COMPLETIONS_URL,
       "OpenRouter" to "https://openrouter.ai/api/v1/chat/completions",
       "OpenAI" to "https://api.openai.com/v1/chat/completions",
       "API Route" to "https://global.api-route.com/v1/chat/completions",
+      AimlApiPreset.NAME to AimlApiPreset.CHAT_COMPLETIONS_URL,
       "Perplexity" to "https://api.perplexity.ai/chat/completions",
       "Claude" to "https://api.anthropic.com/v1/messages",
       "Gemini" to "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -108,9 +112,11 @@ fun AiSettings(
 
   val providerHelpText =
     mapOf(
+      KiloPreset.NAME to stringResource(R.string.ai_provider_kilo_help),
       "OpenRouter" to stringResource(R.string.ai_provider_openrouter_help),
       "OpenAI" to stringResource(R.string.ai_provider_openai_help),
       "API Route" to stringResource(R.string.ai_provider_api_route_help),
+      AimlApiPreset.NAME to stringResource(R.string.ai_provider_aimlapi_help),
       "Perplexity" to stringResource(R.string.ai_provider_perplexity_help),
       "Claude" to stringResource(R.string.ai_provider_claude_help),
       "Gemini" to stringResource(R.string.ai_provider_gemini_help),
@@ -127,6 +133,7 @@ fun AiSettings(
 
   val modelsByProvider =
     mapOf(
+      KiloPreset.NAME to KiloPreset.MODELS,
       "OpenRouter" to
         listOf(
           "openrouter/free",
@@ -138,6 +145,7 @@ fun AiSettings(
         ),
       "OpenAI" to listOf("gpt-4o-mini", "gpt-4o", "gpt-4-turbo"),
       "API Route" to listOf("claude-fable-5-1"),
+      AimlApiPreset.NAME to AimlApiPreset.MODELS,
       "Claude" to
         listOf("claude-3-5-haiku-latest", "claude-3-5-sonnet-latest", "claude-3-opus-latest"),
       "Gemini" to
@@ -308,7 +316,10 @@ fun AiSettings(
       title = stringResource(R.string.ai_provider),
       current = aiProvider,
       values = aiProviders.keys.toList(),
-      valueText = { it }
+valueText = {
+        if (it == KiloPreset.NAME) "$it (${stringResource(R.string.ai_no_api_key_required)})"
+        else it
+      },
     )
   }
 
@@ -626,6 +637,15 @@ fun AiSettings(
               )
             )
           } else {
+            if (aiProvider == KiloPreset.NAME) {
+              add(
+                Material3SettingsItem(
+                  icon = painterResource(R.drawable.key),
+                  title = { Text(stringResource(R.string.ai_api_key)) },
+                  description = { Text(stringResource(R.string.ai_no_api_key_required)) },
+                ),
+              )
+            } else {
             add(
               Material3SettingsItem(
                 isHighlighted = (highlightKey == stringResource(R.string.ai_api_key)),
@@ -658,6 +678,7 @@ fun AiSettings(
                   } else null
               )
             )
+            }
             if (aiProvider != "DeepL") {
               add(
                 Material3SettingsItem(
@@ -735,7 +756,11 @@ fun AiSettings(
                           showTestDialog = true
                         }
                       } else {
-                        if (openRouterApiKey.isBlank() && aiProvider != "Custom") {
+                        if (
+                          openRouterApiKey.isBlank() &&
+                            aiProvider != "Custom" &&
+                            KiloPreset.requiresApiKey(aiProvider)
+                        ) {
                           isTesting = false
                           testIsSuccess = false
                           testStatusMessage = "API Key missing"
@@ -751,11 +776,13 @@ fun AiSettings(
                             aiProviders[aiProvider]?.ifBlank { "https://openrouter.ai/api/v1/chat/completions" }
                               ?: "https://openrouter.ai/api/v1/chat/completions"
                           }
+                        val effectiveApiKey =
+                          if (aiProvider == KiloPreset.NAME) "" else openRouterApiKey
                         val res =
                           OpenRouterService.testConnection(
                             baseUrl = targetUrl,
-                            apiKey = openRouterApiKey,
-                            model = openRouterModel
+apiKey = effectiveApiKey,
+                            model = openRouterModel,
                           )
                         isTesting = false
                         if (res.isSuccess) {
@@ -820,7 +847,10 @@ fun AiSettings(
               title = { Text(stringResource(R.string.ai_recommendations)) },
               description = { Text(stringResource(R.string.ai_recommendations_desc)) },
               trailingContent = {
-                Switch(checked = aiRecommendations, onCheckedChange = { aiRecommendations = it })
+                EchoSwitch(
+                  checked = aiRecommendations,
+                  onCheckedChange = { aiRecommendations = it },
+                )
               },
               onClick = { aiRecommendations = !aiRecommendations }
             )
@@ -833,7 +863,10 @@ fun AiSettings(
               title = { Text("Create from Taste") },
               description = { Text("Daily update of a playlist from your taste history") },
               trailingContent = {
-                Switch(checked = createFromTasteDaily, onCheckedChange = { createFromTasteDaily = it })
+EchoSwitch(
+                  checked = createFromTasteDaily,
+                  onCheckedChange = { createFromTasteDaily = it },
+                )
               },
               onClick = { createFromTasteDaily = !createFromTasteDaily }
             )

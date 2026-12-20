@@ -77,6 +77,7 @@ import echo.music.iad1tya.listentogether.LogEntry
 import echo.music.iad1tya.listentogether.LogLevel
 import echo.music.iad1tya.listentogether.RoomRole
 import echo.music.iad1tya.ui.component.DefaultDialog
+import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.IntegrationCard
 import echo.music.iad1tya.ui.component.IntegrationCardItem
@@ -630,7 +631,7 @@ fun ListenTogetherSettings(
                             Text(stringResource(R.string.listen_together_auto_approval_desc))
                         },
                         trailingContent = {
-                            Switch(
+                EchoSwitch(
                                 checked = autoApproval,
                                 onCheckedChange = { autoApproval = it },
                                 

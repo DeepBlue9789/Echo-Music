@@ -360,8 +360,9 @@ fun PlaylistMenu(
                     playerConnection.playQueue(
                       ListQueue(
                         title = playlist.playlist.name,
-                        items = songs.map(Song::toMediaItem)
-                      )
+sourceKey = "local-playlist:${playlist.playlist.id}",
+                        items = songs.map(Song::toMediaItem),
+                      ),
                     )
                   }
                 }
@@ -382,8 +383,9 @@ fun PlaylistMenu(
                     playerConnection.playQueue(
                       ListQueue(
                         title = playlist.playlist.name,
-                        items = songs.shuffled().map(Song::toMediaItem)
-                      )
+sourceKey = "local-playlist:${playlist.playlist.id}",
+                        items = songs.shuffled().map(Song::toMediaItem),
+                      ),
                     )
                   }
                 }
@@ -399,6 +401,7 @@ fun PlaylistMenu(
                 )
               },
               text = stringResource(R.string.share),
+              enabled = dbPlaylist?.playlist?.browseId != null || songs.isNotEmpty(),
               onClick = {
                 onDismiss()
                 val intent =
@@ -407,7 +410,9 @@ fun PlaylistMenu(
                     type = "text/plain"
                     putExtra(
                       Intent.EXTRA_TEXT,
-                      "https://share.echomusic.fun/playlist?list=${dbPlaylist?.playlist?.browseId}"
+dbPlaylist?.playlist?.browseId?.let {
+                        "https://share.echomusic.fun/playlist?list=$it"
+                      } ?: songs.joinToString("\n") { it.title },
                     )
                   }
                 context.startActivity(Intent.createChooser(intent, null))
