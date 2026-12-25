@@ -52,10 +52,15 @@ object InnerTubeXResolver {
     val kbps: Int,
     val mimeType: String,
     val loudnessDb: Double?,
+    val perceptualLoudnessDb: Double? = null,
     val clientName: String,
     /** InnerTubeX's catalog id for the exact client variant; what exclusions key on. */
     val profileId: String,
     val headers: Map<String, String>,
+    val itag: Int = 0,
+    val bitrate: Int? = null,
+    val sampleRate: Int? = null,
+    val contentLength: Long? = null,
   )
 
   private var prefs: SharedPreferences? = null
@@ -79,23 +84,21 @@ object InnerTubeXResolver {
    */
   private fun warm(delayMs: Long) {
     warmup?.cancel()
-    warmup =
-      scope.launch {
-        delay(delayMs)
-        val start = SystemClock.elapsedRealtime()
-        runCatching {
-            innerTube.cookie = com.music.innertube.YouTube.cookie
-            innerTube.visitorData = com.music.innertube.YouTube.visitorData
-            innerTube.locale = YouTubeLocale(gl = "US", hl = "en")
-            extractor.prewarm()
-          }
-          .onFailure { if (it is CancellationException) throw it }
-          .onFailure { Timber.tag(TAG).w("InnerTubeX warm-up failed: ${it.message}") }
-          .onSuccess {
-            Timber.tag(TAG)
-              .d(TAG, "InnerTubeX warmed in ${SystemClock.elapsedRealtime() - start}ms")
-          }
+    warmup = scope.launch {
+      delay(delayMs)
+      val start = SystemClock.elapsedRealtime()
+      runCatching {
+        innerTube.cookie = com.music.innertube.YouTube.cookie
+        innerTube.visitorData = com.music.innertube.YouTube.visitorData
+        innerTube.locale = YouTubeLocale(gl = "US", hl = "en")
+        extractor.prewarm()
       }
+        .onFailure { if (it is CancellationException) throw it }
+        .onFailure { Timber.tag(TAG).w("InnerTubeX warm-up failed: ${it.message}") }
+        .onSuccess {
+          Timber.tag(TAG).d(TAG, "InnerTubeX warmed in ${SystemClock.elapsedRealtime() - start}ms")
+        }
+    }
   }
 
   /**
@@ -139,7 +142,7 @@ object InnerTubeXResolver {
       override suspend fun getPoToken(
         videoId: String,
         visitorData: String,
-        cookie: String?
+        cookie: String?,
       ): PoTokenResult? =
         poTokens?.getWebClientPoToken(videoId, visitorData)?.let { token ->
           PoTokenResult(
@@ -160,7 +163,7 @@ object InnerTubeXResolver {
             ignoreUnknownKeys = true
             explicitNulls = false
             encodeDefaults = true
-          }
+          },
         )
       }
       install(HttpTimeout) {
@@ -264,6 +267,7 @@ object InnerTubeXResolver {
           when {
             requireM4a -> AudioQuality.MP4
             maxKbps <= LOW_KBPS -> AudioQuality.LOW
+            maxKbps > 160 -> AudioQuality.HIGH
             else -> AudioQuality.AUTO
           },
         clientPlaybackNonce = generateClientPlaybackNonce(),
@@ -278,9 +282,14 @@ object InnerTubeXResolver {
         mimeType =
           if (stream.codecs.isNullOrBlank()) mime else "$mime; codecs=\"${stream.codecs}\"",
         loudnessDb = stream.loudnessDb,
+        perceptualLoudnessDb = stream.perceptualLoudnessDb,
         clientName = stream.clientName,
         profileId = stream.profileId,
         headers = stream.headers,
+        itag = stream.itag,
+        bitrate = stream.bitrate,
+        sampleRate = stream.sampleRate,
+        contentLength = stream.contentLengthBytes,
       )
     if (minted.size >= MAX_REMEMBERED) minted.clear()
     minted[extracted.url] = extracted
