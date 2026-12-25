@@ -129,7 +129,7 @@ object AiRecommendationHelper {
               .post(requestBody)
               .build()
 
-          val response = client.newCall(request).execute()
+          client.newCall(request).execute().use { response ->
           if (!response.isSuccessful) {
             onLog?.invoke("AI Request failed: ${response.code}")
             return@withContext
@@ -139,6 +139,7 @@ object AiRecommendationHelper {
           val responseJson = JSONObject(responseString)
           val choices = responseJson.optJSONArray("choices") ?: return@withContext
           choices.optJSONObject(0)?.optJSONObject("message")?.optString("content") ?: "[]"
+        }
         }
 
       // Clean output just in case of markdown formatting

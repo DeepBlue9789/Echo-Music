@@ -670,6 +670,12 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
       "settings/content"
     ),
     SearchableSetting(
+      stringResource(R.string.launch_intro),
+      stringResource(R.string.launch_intro_desc),
+      "Appearance",
+      "settings/appearance",
+    ),
+    SearchableSetting(
       stringResource(R.string.enable_proxy),
       stringResource(R.string.enable_proxy_desc),
       "Content",
@@ -2639,6 +2645,18 @@ SearchableSetting("Apple Music Inspired", null, "Appearance › Player style", "
         SearchableSetting(
           stringResource(R.string.theme_mode_nothing_light),
           stringResource(R.string.theme_mode_nothing_desc),
+          "Appearance",
+          "settings/appearance/theme",
+        ),
+        SearchableSetting(
+          stringResource(R.string.theme_mode_cyberpunk),
+          stringResource(R.string.theme_mode_cyberpunk_desc),
+          "Appearance",
+          "settings/appearance/theme",
+        ),
+        SearchableSetting(
+          stringResource(R.string.theme_mode_cyberpunk_light),
+          stringResource(R.string.theme_mode_cyberpunk_desc),
           "Appearance",
           "settings/appearance/theme",
         ),

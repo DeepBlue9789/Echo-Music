@@ -1558,7 +1558,7 @@ class ListenTogetherManager @Inject constructor(
         
         if (posDiff > tolerance) {
             Timber.tag(TAG).d("Applying pending sync: seeking ${player.currentPosition} -> $targetPos (diff ${posDiff}ms > ${tolerance}ms)")
-            connection.seekTo(targetPos)
+            connection.seekTo(targetPos, onShownItem = false)
         } else {
             Timber.tag(TAG).d("Applying pending sync: skipping seek (diff ${posDiff}ms < ${tolerance}ms)")
         }
@@ -1977,7 +1977,7 @@ class ListenTogetherManager @Inject constructor(
                 }
                 
                 player.prepare()
-                connection.seekTo(position)  
+                connection.seekTo(position, onShownItem = false)
 
                 
                 try {

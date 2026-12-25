@@ -82,8 +82,7 @@ object LocalFileDownloader {
         }
         requestBuilder.header("Range", "bytes=0-")
         val request = requestBuilder.build()
-        val response = client.newCall(request).execute()
-
+        client.newCall(request).execute().use { response ->
         if (!response.isSuccessful) {
           withContext(Dispatchers.Main) {
             Toast.makeText(context, "Download failed: ${response.code}", Toast.LENGTH_SHORT).show()
@@ -115,6 +114,7 @@ object LocalFileDownloader {
               }
             }
           }
+        }
         }
 
         withContext(Dispatchers.Main) {
