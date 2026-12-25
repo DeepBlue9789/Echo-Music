@@ -39,7 +39,7 @@ android {
     applicationId = vivoIslandPackage ?: "echo.music.iad1tya"
         minSdk = 26
         targetSdk = 36
-        val envVersionName = System.getenv("APP_VERSION_NAME") ?: project.findProperty("versionName")?.toString() ?: "1.4.12"
+        val envVersionName = System.getenv("APP_VERSION_NAME") ?: project.findProperty("versionName")?.toString() ?: "1.4.13"
         val defaultOrParsedCode = run {
             val clean = envVersionName.removePrefix("v").trim()
             val base = clean.split("-").first()
@@ -48,7 +48,7 @@ android {
             if (parts.size >= 3 && d != null) {
                 parts[0] * 1000000 + parts[1] * 10000 + parts[2] * 100 + d
             } else null
-        } ?: 173
+        } ?: 174
         val envVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull()
             ?: project.findProperty("versionCode")?.toString()?.toIntOrNull()
             ?: defaultOrParsedCode
@@ -301,7 +301,7 @@ dependencies {
     "gmsImplementation"(libs.play.services.location)
 
     // Firebase - GMS flavor only (excluded from F-Droid / FOSS builds)
-  "gmsImplementation"(platform("com.google.firebase:firebase-bom:35.2.0"))
+  "gmsImplementation"(platform("com.google.firebase:firebase-bom:35.3.0"))
     "gmsImplementation"("com.google.firebase:firebase-analytics")
     "gmsImplementation"("com.google.firebase:firebase-crashlytics")
 
@@ -368,8 +368,6 @@ dependencies {
 
     implementation(libs.hilt)
     ksp(libs.hilt.compiler)
-ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.20")
-  annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.20")
 ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
 annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
 
